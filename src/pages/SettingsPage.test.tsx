@@ -8,7 +8,14 @@ describe('Settings page', () => {
   function renderSettings(nutritionProfile: Record<string, unknown> | null = null) {
     const session = createMockSession();
     authMockState.session = session;
-    databaseMockState.rows.profiles = { id: session.user.id, display_name: null };
+    databaseMockState.rows.profiles = {
+      id: session.user.id,
+      display_name: 'Adam Farouk',
+      first_name: 'Adam',
+      last_name: 'Farouk',
+      country_code: null,
+      phone_number: null,
+    };
     databaseMockState.rows.user_preferences = {
       user_id: session.user.id,
       goals: ['recipes'],
@@ -28,11 +35,40 @@ describe('Settings page', () => {
     const user = userEvent.setup();
     renderSettings();
 
-    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Amine');
+    const firstName = await screen.findByDisplayValue('Adam');
+    await user.clear(firstName);
+    await user.type(firstName, 'Amine');
+    const lastName = await screen.findByDisplayValue('Farouk');
+    await user.clear(lastName);
+    await user.type(lastName, 'Farouk');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your settings have been saved.');
-    expect(databaseMockState.rows.profiles).toMatchObject({ display_name: 'Amine' });
+    expect(databaseMockState.rows.profiles).toMatchObject({
+      display_name: 'Amine Farouk',
+      first_name: 'Amine',
+      last_name: 'Farouk',
+    });
+  });
+
+  it('persists country and a normalized international phone number', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await screen.findByRole('heading', { name: 'Settings' });
+    const country = screen.getByRole('combobox', { name: /Country/ });
+    await user.click(country);
+    await user.paste('Morocco (MA)');
+    await user.selectOptions(screen.getByRole('combobox', { name: /Phone calling code/ }), 'MA');
+    await user.type(screen.getByRole('textbox', { name: /Phone number/ }), '612345678');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveValue('Morocco (MA)');
+    expect(screen.getByRole('textbox', { name: /Phone number/ })).toHaveValue('612345678');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Your settings have been saved.');
+    expect(databaseMockState.rows.profiles).toMatchObject({
+      country_code: 'MA',
+      phone_number: '+212612345678',
+    });
   });
 
   it('deletes the nutrition profile when all nutrition fields are cleared', async () => {

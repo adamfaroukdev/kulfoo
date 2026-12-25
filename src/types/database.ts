@@ -7,18 +7,30 @@ export type Database = {
         Row: {
           id: string;
           display_name: string | null;
+          first_name: string | null;
+          last_name: string | null;
+          country_code: string | null;
+          phone_number: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id: string;
           display_name?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          country_code?: string | null;
+          phone_number?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
           display_name?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          country_code?: string | null;
+          phone_number?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -107,6 +119,27 @@ export type Database = {
           referencedRelation: 'profiles';
           referencedColumns: ['id'];
         }];
+      };
+      policy_acceptances: {
+        Row: {
+          user_id: string;
+          terms_version: string;
+          privacy_version: string;
+          accepted_at: string;
+        };
+        Insert: {
+          user_id: string;
+          terms_version: string;
+          privacy_version: string;
+          accepted_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          terms_version?: string;
+          privacy_version?: string;
+          accepted_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: { [_ in never]: never };

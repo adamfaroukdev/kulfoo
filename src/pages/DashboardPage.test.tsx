@@ -7,7 +7,14 @@ import { authMockState, createMockSession, databaseMockState } from '@/test/mock
 function authenticateCompletedUser() {
   const session = createMockSession();
   authMockState.session = session;
-  databaseMockState.rows.profiles = { id: session.user.id, display_name: null };
+  databaseMockState.rows.profiles = {
+    id: session.user.id,
+    display_name: null,
+    first_name: null,
+    last_name: null,
+    country_code: null,
+    phone_number: null,
+  };
   databaseMockState.rows.user_preferences = {
     user_id: session.user.id,
     goals: ['recipes'],
@@ -43,6 +50,35 @@ describe('dashboard navigation and inventory', () => {
     expect(await screen.findByRole('heading', { name: '6 ingredients ready' })).toBeInTheDocument();
     expect(screen.getByText('Potatoes', { exact: true })).toBeInTheDocument();
     expect(screen.getByText('Onions', { exact: true })).toBeInTheDocument();
+  });
+
+  it('greets the user by their saved first name', async () => {
+    authenticateCompletedUser();
+    databaseMockState.rows.profiles = {
+      ...databaseMockState.rows.profiles,
+      first_name: 'Adam',
+      last_name: 'Farouk',
+      display_name: 'Adam Farouk',
+    };
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Good morning, Adam!' })).toBeInTheDocument();
+  });
+
+  it('reloads the saved first name after the application remounts', async () => {
+    authenticateCompletedUser();
+    databaseMockState.rows.profiles = {
+      ...databaseMockState.rows.profiles,
+      first_name: 'Adam',
+      last_name: 'Farouk',
+      display_name: 'Adam Farouk',
+    };
+    const app = render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Good morning, Adam!' })).toBeInTheDocument();
+
+    app.unmount();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Good morning, Adam!' })).toBeInTheDocument();
   });
 
   it('shows a newly added ingredient at the top of the preview and updates the count', async () => {

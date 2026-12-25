@@ -32,6 +32,14 @@ describe('OnboardingProvider', () => {
   it('serializes overlapping saves and retains each latest update', async () => {
     const user = userEvent.setup();
     authMockState.session = createMockSession();
+    databaseMockState.rows.profiles = {
+      id: 'mock-user-id',
+      display_name: null,
+      first_name: null,
+      last_name: null,
+      country_code: null,
+      phone_number: null,
+    };
     render(
       <AuthProvider>
         <OnboardingProvider>

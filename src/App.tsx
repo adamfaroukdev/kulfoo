@@ -8,9 +8,12 @@ import { QuickActionModal } from '@/components/dashboard/QuickActionModal';
 import { initialInventory } from '@/data/mockData';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { LegalPlaceholderPage } from '@/pages/LegalPlaceholderPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SignupPage } from '@/pages/SignupPage';
 import type { InventoryItem, QuickActionKind } from '@/types';
@@ -27,6 +30,10 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/terms-of-service" element={<LegalPlaceholderPage />} />
+            <Route path="/privacy-policy" element={<LegalPlaceholderPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route element={<AppShell><Outlet /></AppShell>}>

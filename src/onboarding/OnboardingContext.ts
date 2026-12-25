@@ -3,6 +3,10 @@ import type { ActivityLevel, NutritionGoal, NutritionProfile, OnboardingGoal, On
 
 export type OnboardingData = {
   displayName: string;
+  firstName: string;
+  lastName: string;
+  countryCode: string;
+  phoneNumber: string;
   goals: OnboardingGoal[];
   cuisines: string[];
   dislikedIngredients: string[];
@@ -15,7 +19,7 @@ export type OnboardingData = {
 
 export type OnboardingPatch = Partial<Pick<
   OnboardingData,
-  'displayName' | 'goals' | 'cuisines' | 'dislikedIngredients' | 'dietaryPreferences' | 'cookingTimeMinutes'
+  'displayName' | 'firstName' | 'lastName' | 'countryCode' | 'phoneNumber' | 'goals' | 'cuisines' | 'dislikedIngredients' | 'dietaryPreferences' | 'cookingTimeMinutes'
 >> & {
   nutritionProfile?: NutritionProfile | null;
 };
@@ -34,6 +38,10 @@ export type OnboardingContextValue = {
 
 export const initialOnboardingData: OnboardingData = {
   displayName: '',
+  firstName: '',
+  lastName: '',
+  countryCode: '',
+  phoneNumber: '',
   goals: [],
   cuisines: [],
   dislikedIngredients: [],

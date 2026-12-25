@@ -17,6 +17,7 @@ type QueryBuilder = {
   select: (columns?: string) => QueryBuilder;
   eq: (column: string, value: unknown) => QueryBuilder;
   maybeSingle: () => Promise<DatabaseResult>;
+  update: (values: MockRow) => QueryBuilder;
   upsert: (values: MockRow, options?: { onConflict?: string }) => Promise<DatabaseResult>;
   delete: () => QueryBuilder;
   then: <TResult1 = DatabaseResult, TResult2 = never>(
@@ -48,6 +49,8 @@ export const databaseMockState: {
 function createQuery(table: TableName): QueryBuilder {
   let deleting = false;
   let deleteFilter: { column: string; value: unknown } | null = null;
+  let updateValues: MockRow | null = null;
+  let updateFilter: { column: string; value: unknown } | null = null;
   const getResult = (): DatabaseResult => ({
     data: databaseMockState.rows[table],
     error: databaseMockState.errors[table] ?? null,
@@ -57,9 +60,14 @@ function createQuery(table: TableName): QueryBuilder {
     select: () => query,
     eq: (column, value) => {
       if (deleting) deleteFilter = { column, value };
+      if (updateValues) updateFilter = { column, value };
       return query;
     },
     maybeSingle: async () => getResult(),
+    update: (values) => {
+      updateValues = values;
+      return query;
+    },
     upsert: async (values) => {
       const error = databaseMockState.errors[table] ?? null;
       if (error) return { data: null, error };
@@ -77,6 +85,10 @@ function createQuery(table: TableName): QueryBuilder {
       if (deleting && !result.error && deleteFilter && row?.[deleteFilter.column] === deleteFilter.value) {
         databaseMockState.rows[table] = null;
       }
+      if (updateValues && !result.error && updateFilter && row?.[updateFilter.column] === updateFilter.value) {
+        databaseMockState.rows[table] = { ...row, ...updateValues };
+        databaseMockState.writes.push({ table, values: updateValues });
+      }
       return Promise.resolve(result).then(onfulfilled, onrejected);
     },
   };
@@ -88,8 +100,10 @@ export const supabase = {
   auth: {
     getSession: vi.fn<() => Promise<SessionResponse>>(),
     onAuthStateChange: vi.fn<(callback: AuthListener) => { data: { subscription: { unsubscribe: () => void } } }>(),
-    signUp: vi.fn<(credentials: { email: string; password: string; options?: { emailRedirectTo?: string } }) => Promise<AuthResponse>>(),
+    signUp: vi.fn<(credentials: { email: string; password: string; options?: { emailRedirectTo?: string; data?: Record<string, unknown> } }) => Promise<AuthResponse>>(),
     signInWithPassword: vi.fn<(credentials: { email: string; password: string }) => Promise<AuthResponse>>(),
+    resetPasswordForEmail: vi.fn<(email: string, options?: { redirectTo?: string }) => Promise<{ data: Record<string, never>; error: Error | null }>>(),
+    updateUser: vi.fn<(attributes: { password: string }) => Promise<{ data: { user: User | null }; error: Error | null }>>(),
     signOut: vi.fn<() => Promise<{ error: Error | null }>>(),
     verifyOtp: vi.fn<(params: { token_hash: string; type: 'signup' }) => Promise<AuthResponse>>(),
   },
@@ -113,6 +127,11 @@ function setDefaultImplementations() {
     error: null,
   }));
   supabase.auth.signOut.mockImplementation(async () => ({ error: null }));
+  supabase.auth.resetPasswordForEmail.mockImplementation(async () => ({ data: {}, error: null }));
+  supabase.auth.updateUser.mockImplementation(async () => ({
+    data: { user: authMockState.session?.user ?? null },
+    error: null,
+  }));
   supabase.auth.verifyOtp.mockImplementation(async () => ({
     data: { session: authMockState.session, user: authMockState.session?.user ?? null },
     error: null,

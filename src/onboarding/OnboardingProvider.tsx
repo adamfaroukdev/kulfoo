@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useAuth } from '@/auth/useAuth';
 import { OnboardingContext, initialOnboardingData, type OnboardingData, type OnboardingPatch, type OnboardingSaveResult } from '@/onboarding/OnboardingContext';
 import { supabase } from '@/lib/supabase';
+import type { Database } from '@/types/database';
 
 const loadErrorMessage = 'Unable to load your saved setup. Please try again.';
 const saveErrorMessage = 'Unable to save your progress. Please try again.';
@@ -39,7 +40,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     const loadOnboardingData = async () => {
       try {
         const [profileResult, preferencesResult, nutritionResult] = await Promise.all([
-          supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
+          supabase.from('profiles').select('display_name, first_name, last_name, country_code, phone_number').eq('id', userId).maybeSingle(),
           supabase.from('user_preferences').select('*').eq('user_id', userId).maybeSingle(),
           supabase.from('nutrition_profiles').select('*').eq('user_id', userId).maybeSingle(),
         ]);
@@ -49,8 +50,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
         const preferences = preferencesResult.data;
         const nutrition = nutritionResult.data;
+        const displayName = profileResult.data?.display_name ?? '';
+        const displayNameParts = displayName.trim().split(/\s+/).filter(Boolean);
         const loadedData: OnboardingData = {
-          displayName: profileResult.data?.display_name ?? '',
+          displayName,
+          firstName: profileResult.data?.first_name ?? displayNameParts[0] ?? '',
+          lastName: profileResult.data?.last_name ?? displayNameParts.slice(1).join(' '),
+          countryCode: profileResult.data?.country_code ?? '',
+          phoneNumber: profileResult.data?.phone_number ?? '',
           goals: preferences?.goals ?? [],
           cuisines: preferences?.cuisines ?? [],
           dislikedIngredients: preferences?.disliked_ingredients ?? [],
@@ -93,16 +100,31 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       const nextData: OnboardingData = {
         ...currentData,
         ...patch,
+        ...((patch.firstName !== undefined || patch.lastName !== undefined) && patch.displayName === undefined
+          ? {
+            displayName: [
+              patch.firstName ?? currentData.firstName,
+              patch.lastName ?? currentData.lastName,
+            ].map((name) => name.trim()).filter(Boolean).join(' '),
+          }
+          : {}),
         onboardingStep: nextStep,
         onboardingStatus: status ?? currentData.onboardingStatus,
       };
 
       try {
-        if (patch.displayName !== undefined) {
-          const { error: profileError } = await supabase.from('profiles').upsert({
-            id: userId,
-            display_name: patch.displayName.trim() || null,
-          }, { onConflict: 'id' });
+        const profileUpdates: Database['public']['Tables']['profiles']['Update'] = {};
+        if (patch.displayName !== undefined) profileUpdates.display_name = patch.displayName.trim() || null;
+        if (patch.firstName !== undefined) profileUpdates.first_name = patch.firstName.trim() || null;
+        if (patch.lastName !== undefined) profileUpdates.last_name = patch.lastName.trim() || null;
+        if (patch.countryCode !== undefined) profileUpdates.country_code = patch.countryCode || null;
+        if (patch.phoneNumber !== undefined) profileUpdates.phone_number = patch.phoneNumber || null;
+        if ((patch.firstName !== undefined || patch.lastName !== undefined) && patch.displayName === undefined) {
+          profileUpdates.display_name = nextData.displayName.slice(0, 80) || null;
+        }
+
+        if (Object.keys(profileUpdates).length > 0) {
+          const { error: profileError } = await supabase.from('profiles').update(profileUpdates).eq('id', userId);
           if (profileError) throw profileError;
         }
 

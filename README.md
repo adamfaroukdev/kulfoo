@@ -67,9 +67,9 @@ VITE_SUPABASE_URL=your-supabase-project-url
 VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 ```
 
-In Supabase Auth settings, enable email confirmations and add the local and deployed `/auth/callback` URLs to the allowed redirect URLs. Never use a service-role key in the browser.
+In Supabase Auth settings, enable email confirmations and add the local and deployed `/auth/callback` and `/auth/reset-password` URLs to the allowed redirect URLs. Configure the password policy to require at least 8 characters, lowercase and uppercase letters, and a digit. Never use a service-role key in the browser.
 
-Apply the versioned SQL migration in `supabase/migrations/` to create the profile, preferences, and optional nutrition tables with row-level security before using onboarding. The migration does not create nutrition targets or any additional user data tables.
+Apply the versioned SQL migrations in `supabase/migrations/` in order to create the profile, preferences, optional nutrition, and policy acceptance structures with row-level security before using onboarding and account signup. The Terms of Service and Privacy Policy routes currently contain clearly marked placeholders; replace them with reviewed legal content before production.
 
 ```bash
 git clone https://github.com/adamfaroukdev/kulfoo.git

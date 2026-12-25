@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { CountryPhoneFields } from '@/components/auth/CountryPhoneFields';
+import { normalizePhoneNumber } from '@/auth/accountDetails';
+import { useAuth } from '@/auth/useAuth';
 import { ChoiceCheckboxes } from '@/onboarding/ChoiceCheckboxes';
 import { useOnboarding } from '@/onboarding/useOnboarding';
 import { activityLevelOptions, cuisineOptions, dietaryOptions, nutritionGoalOptions } from '@/onboarding/options';
@@ -15,7 +18,13 @@ function optionalNumber(value: string) {
 
 export function SettingsPage() {
   const { data, loading, saving, error, refresh, saveProgress } = useOnboarding();
-  const [displayName, setDisplayName] = useState(data.displayName);
+  const { user } = useAuth();
+  const [firstName, setFirstName] = useState(data.firstName);
+  const [lastName, setLastName] = useState(data.lastName);
+  const [countryCode, setCountryCode] = useState(data.countryCode);
+  const [callingCountryCode, setCallingCountryCode] = useState(data.countryCode);
+  const [phoneNumber, setPhoneNumber] = useState(data.phoneNumber);
+  const [countryQueryInvalid, setCountryQueryInvalid] = useState(false);
   const [goals, setGoals] = useState<OnboardingGoal[]>(data.goals);
   const [cuisines, setCuisines] = useState(data.cuisines);
   const [dietaryPreferences, setDietaryPreferences] = useState(data.dietaryPreferences);
@@ -30,7 +39,11 @@ export function SettingsPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    setDisplayName(data.displayName);
+    setFirstName(data.firstName);
+    setLastName(data.lastName);
+    setCountryCode(data.countryCode);
+    setCallingCountryCode(data.countryCode);
+    setPhoneNumber(data.phoneNumber);
     setGoals(data.goals);
     setCuisines(data.cuisines);
     setDietaryPreferences(data.dietaryPreferences);
@@ -57,6 +70,23 @@ export function SettingsPage() {
     const ageValue = optionalNumber(age);
     const heightValue = optionalNumber(height);
     const weightValue = optionalNumber(weight);
+    if (!firstName.trim() || !lastName.trim()) {
+      setFormError('Enter your first and last name.');
+      return;
+    }
+    if (firstName.trim().length > 80 || lastName.trim().length > 80) {
+      setFormError('Names must be 80 characters or fewer.');
+      return;
+    }
+    if (countryQueryInvalid) {
+      setFormError('Choose a country from the suggestions or clear the country field.');
+      return;
+    }
+    const normalizedPhone = normalizePhoneNumber(phoneNumber, callingCountryCode);
+    if (normalizedPhone.error) {
+      setFormError(normalizedPhone.error);
+      return;
+    }
     if ((ageValue !== null && (ageValue < 1 || ageValue > 120))
       || (heightValue !== null && (heightValue < 80 || heightValue > 260))
       || (weightValue !== null && (weightValue < 20 || weightValue > 400))) {
@@ -73,7 +103,10 @@ export function SettingsPage() {
     };
     const hasNutritionDetails = Object.values(nutritionProfile).some((value) => value !== null);
     const patch = {
-      displayName,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      countryCode,
+      phoneNumber: normalizedPhone.phoneNumber ?? '',
       goals,
       cuisines,
       dietaryPreferences,
@@ -110,10 +143,32 @@ export function SettingsPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="rounded-[26px] border border-neutral-200/80 bg-white p-5 sm:p-7">
           <h2 className="font-display text-xl font-semibold text-charcoal-900">Profile</h2>
-          <label className="mt-5 block max-w-lg">
-            <span className="mb-2 block text-sm font-semibold text-charcoal-800">Name <span className="font-normal text-charcoal-400">(optional)</span></span>
-            <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={80} className="field" />
-          </label>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-2 block text-sm font-semibold text-charcoal-800">First name</span>
+              <input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} required className="field" autoComplete="given-name" />
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-sm font-semibold text-charcoal-800">Last name</span>
+              <input value={lastName} onChange={(event) => setLastName(event.target.value)} maxLength={80} required className="field" autoComplete="family-name" />
+            </label>
+          </div>
+          <p className="mt-4 text-sm text-charcoal-500">Account email: <span className="font-medium text-charcoal-700">{user?.email ?? 'Unavailable'}</span></p>
+          <div className="mt-5">
+            <CountryPhoneFields
+              idPrefix="settings"
+              countryCode={countryCode}
+              callingCountryCode={callingCountryCode}
+              phoneNumber={phoneNumber}
+              onCountryChange={(code, invalid) => {
+                setCountryCode(code);
+                setCountryQueryInvalid(invalid);
+                if (code && !callingCountryCode) setCallingCountryCode(code);
+              }}
+              onCallingCountryChange={setCallingCountryCode}
+              onPhoneNumberChange={setPhoneNumber}
+            />
+          </div>
         </section>
 
         <section className="space-y-6 rounded-[26px] border border-neutral-200/80 bg-white p-5 sm:p-7">

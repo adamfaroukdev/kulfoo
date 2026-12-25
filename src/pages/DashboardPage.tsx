@@ -9,6 +9,7 @@ import { InventoryCard } from '@/components/dashboard/InventoryCard';
 import { QuickActions } from '@/components/dashboard/QuickActions';
 import { WeeklyMealPreview } from '@/components/dashboard/WeeklyMealPreview';
 import { hydrationSummary, nutritionSummary } from '@/data/mockData';
+import { useOnboarding } from '@/onboarding/useOnboarding';
 import type { InventoryItem, QuickActionKind } from '@/types';
 
 type DashboardPageProps = {
@@ -18,13 +19,16 @@ type DashboardPageProps = {
 
 export function DashboardPage({ inventory, onOpenQuickAction }: DashboardPageProps) {
   const navigate = useNavigate();
+  const { data } = useOnboarding();
 
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2"><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sage-800">Tuesday, 13 October</p><Badge>Sample dashboard</Badge></div>
-          <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.04em] text-charcoal-900 sm:text-5xl">Good morning!</h1>
+          <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.04em] text-charcoal-900 sm:text-5xl">
+            Good morning{data.firstName ? `, ${data.firstName}` : ''}!
+          </h1>
           <p className="mt-3 max-w-lg text-base leading-7 text-charcoal-500">Let&apos;s make your food routine work better for you.</p>
         </div>
         <Button onClick={() => onOpenQuickAction('plan')}><Utensils size={17} /> Plan my meals</Button>

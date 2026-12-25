@@ -4,13 +4,15 @@ import { notifications } from '@/data/mockData';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/auth/useAuth';
+import { useOnboarding } from '@/onboarding/useOnboarding';
 
 type TopBarProps = {
   onOpenMobileMenu: () => void;
 };
 
 export function TopBar({ onOpenMobileMenu }: TopBarProps) {
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
+  const { data } = useOnboarding();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -20,7 +22,13 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   const profileRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const currentDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const profileName = user?.email ?? 'Account';
+  const profileName = [data.firstName, data.lastName].filter(Boolean).join(' ') || data.displayName || 'Account';
+  const profileInitials = [data.firstName, data.lastName]
+    .filter(Boolean)
+    .map((name) => name[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'A';
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -115,7 +123,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
         <div ref={profileRef} className="relative ml-1 border-l border-neutral-200 pl-3 sm:ml-2 sm:pl-4">
           <button ref={profileTriggerRef} aria-label={profileOpen ? 'Close profile menu' : 'Open profile menu'} aria-expanded={profileOpen} aria-controls="profile-dropdown" onClick={() => { setProfileOpen((value) => !value); setNotificationOpen(false); }} className="flex items-center gap-2 rounded-full p-1 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-600">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal-900 text-xs font-bold text-white">{profileName.slice(0, 2).toUpperCase()}</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal-900 text-xs font-bold text-white">{profileInitials}</span>
             <span className="hidden text-left sm:block">
               <span className="block max-w-36 truncate text-xs font-semibold text-charcoal-900">{profileName}</span>
               <span className="block text-[11px] text-charcoal-400">Personal space</span>

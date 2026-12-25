@@ -3,10 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { TopBar } from '@/components/layout/TopBar';
-import { authMockState, createMockSession, supabase } from '@/test/mocks/supabase';
+import { OnboardingProvider } from '@/onboarding/OnboardingProvider';
+import { authMockState, createMockSession, databaseMockState, supabase } from '@/test/mocks/supabase';
 
 function renderTopBar() {
-  return render(<AuthProvider><TopBar onOpenMobileMenu={() => {}} /></AuthProvider>);
+  return render(
+    <AuthProvider>
+      <OnboardingProvider>
+        <TopBar onOpenMobileMenu={() => {}} />
+      </OnboardingProvider>
+    </AuthProvider>,
+  );
 }
 
 describe('top bar dropdowns', () => {
@@ -75,9 +82,16 @@ describe('top bar dropdowns', () => {
   it('signs out through Supabase from the profile menu', async () => {
     const user = userEvent.setup();
     authMockState.session = createMockSession();
+    databaseMockState.rows.profiles = {
+      id: 'mock-user-id',
+      display_name: 'Adam Farouk',
+      first_name: 'Adam',
+      last_name: 'Farouk',
+    };
     renderTopBar();
 
-    expect(await screen.findByText('person@kulfoo.test')).toBeInTheDocument();
+    expect(await screen.findByText('Adam Farouk')).toBeInTheDocument();
+    expect(screen.getByText('AF')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
