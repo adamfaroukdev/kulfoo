@@ -3,19 +3,37 @@ import { useEffect, useRef, useState } from 'react';
 import { notifications } from '@/data/mockData';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/utils/cn';
+import { useAuth } from '@/auth/useAuth';
 
 type TopBarProps = {
   onOpenMobileMenu: () => void;
 };
 
 export function TopBar({ onOpenMobileMenu }: TopBarProps) {
+  const { user, signOut } = useAuth();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
   const notificationTriggerRef = useRef<HTMLButtonElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const currentDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const profileName = user?.email ?? 'Account';
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    setSignOutError(null);
+    const result = await signOut();
+    setSigningOut(false);
+
+    if (result.error) {
+      setSignOutError(result.error);
+    } else {
+      setProfileOpen(false);
+    }
+  };
 
   useEffect(() => {
     if (!notificationOpen && !profileOpen) return;
@@ -97,9 +115,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
         <div ref={profileRef} className="relative ml-1 border-l border-neutral-200 pl-3 sm:ml-2 sm:pl-4">
           <button ref={profileTriggerRef} aria-label={profileOpen ? 'Close profile menu' : 'Open profile menu'} aria-expanded={profileOpen} aria-controls="profile-dropdown" onClick={() => { setProfileOpen((value) => !value); setNotificationOpen(false); }} className="flex items-center gap-2 rounded-full p-1 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-600">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal-900 text-xs font-bold text-white">AM</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal-900 text-xs font-bold text-white">{profileName.slice(0, 2).toUpperCase()}</span>
             <span className="hidden text-left sm:block">
-              <span className="block text-xs font-semibold text-charcoal-900">Amine</span>
+              <span className="block max-w-36 truncate text-xs font-semibold text-charcoal-900">{profileName}</span>
               <span className="block text-[11px] text-charcoal-400">Personal space</span>
             </span>
             <ChevronDown size={15} className="hidden text-charcoal-400 sm:block" />
@@ -109,7 +127,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-charcoal-700 hover:bg-neutral-50">View profile</button>
               <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-charcoal-700 hover:bg-neutral-50">Preferences</button>
               <div className="my-1 border-t border-neutral-100" />
-              <button className="w-full rounded-xl px-3 py-2 text-left text-sm text-charcoal-500 hover:bg-neutral-50">Sign out</button>
+              {signOutError && <p role="alert" className="px-3 py-2 text-xs text-[#a14f45]">{signOutError}</p>}
+              <button onClick={handleSignOut} disabled={signingOut} className="w-full rounded-xl px-3 py-2 text-left text-sm text-charcoal-500 hover:bg-neutral-50 disabled:opacity-60">
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
             </div>
           )}
         </div>

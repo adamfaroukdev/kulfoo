@@ -32,6 +32,8 @@ The project is still in its early development stage.
 The current version includes:
 
 - A responsive dashboard and navigation system.
+- Supabase email/password authentication with protected application routes and email confirmation.
+- Adaptive onboarding that saves goals and optional profile information for signed-in users.
 - KULFOO's initial visual identity and branding.
 - Dashboard sections for nutrition, hydration, grocery spending, meals, and kitchen inventory.
 - Interactive ingredient and meal forms.
@@ -39,7 +41,7 @@ The current version includes:
 - React Router navigation.
 - Automated tests with Vitest and React Testing Library.
 
-Some sections, including Meal Planning, Nutrition, Groceries, and My Kitchen, are currently placeholders. The dashboard uses sample data, and changes are not permanently saved.
+Some sections, including Meal Planning, Nutrition, Groceries, and My Kitchen, are currently placeholders. Dashboard figures and quick-action changes use sample data; onboarding preferences are saved to Supabase.
 
 There's still a lot to build. I'm developing the foundation first before moving into the actual product features.
 
@@ -50,12 +52,24 @@ There's still a lot to build. I'm developing the foundation first before moving 
 - Vite
 - Tailwind CSS
 - React Router
+- Supabase Auth
 - Vitest
 - React Testing Library
 
 ## Running locally
 
 Make sure you have Node.js and npm installed.
+
+Configure the Supabase project URL and publishable key in an ignored local environment file:
+
+```env
+VITE_SUPABASE_URL=your-supabase-project-url
+VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+```
+
+In Supabase Auth settings, enable email confirmations and add the local and deployed `/auth/callback` URLs to the allowed redirect URLs. Never use a service-role key in the browser.
+
+Apply the versioned SQL migration in `supabase/migrations/` to create the profile, preferences, and optional nutrition tables with row-level security before using onboarding. The migration does not create nutrition targets or any additional user data tables.
 
 ```bash
 git clone https://github.com/adamfaroukdev/kulfoo.git

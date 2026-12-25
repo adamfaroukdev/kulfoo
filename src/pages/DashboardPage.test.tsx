@@ -2,13 +2,31 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import App from '@/App';
+import { authMockState, createMockSession, databaseMockState } from '@/test/mocks/supabase';
+
+function authenticateCompletedUser() {
+  const session = createMockSession();
+  authMockState.session = session;
+  databaseMockState.rows.profiles = { id: session.user.id, display_name: null };
+  databaseMockState.rows.user_preferences = {
+    user_id: session.user.id,
+    goals: ['recipes'],
+    cuisines: [],
+    disliked_ingredients: [],
+    dietary_preferences: [],
+    cooking_time_minutes: null,
+    onboarding_status: 'completed',
+    onboarding_step: 'complete',
+  };
+}
 
 describe('dashboard navigation and inventory', () => {
   it('navigates between the dashboard and existing application routes', async () => {
     const user = userEvent.setup();
+    authenticateCompletedUser();
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Good morning!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Good morning!' })).toBeInTheDocument();
 
     const navigation = within(screen.getByRole('navigation', { name: 'Primary navigation' }));
     await user.click(navigation.getByRole('link', { name: 'Nutrition' }));
@@ -18,19 +36,21 @@ describe('dashboard navigation and inventory', () => {
     expect(screen.getByRole('heading', { name: 'Good morning!' })).toBeInTheDocument();
   });
 
-  it('shows existing inventory items and the accurate inventory count', () => {
+  it('shows existing inventory items and the accurate inventory count', async () => {
+    authenticateCompletedUser();
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: '6 ingredients ready' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '6 ingredients ready' })).toBeInTheDocument();
     expect(screen.getByText('Potatoes', { exact: true })).toBeInTheDocument();
     expect(screen.getByText('Onions', { exact: true })).toBeInTheDocument();
   });
 
   it('shows a newly added ingredient at the top of the preview and updates the count', async () => {
     const user = userEvent.setup();
+    authenticateCompletedUser();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
     const dialog = screen.getByRole('dialog', { name: 'Add an ingredient' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Ingredient name' }), 'Tahini');
     await user.click(within(dialog).getByRole('button', { name: 'Add ingredient' }));
@@ -41,9 +61,10 @@ describe('dashboard navigation and inventory', () => {
 
   it('validates an empty ingredient name', async () => {
     const user = userEvent.setup();
+    authenticateCompletedUser();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
     const dialog = screen.getByRole('dialog', { name: 'Add an ingredient' });
     await user.click(within(dialog).getByRole('button', { name: 'Add ingredient' }));
 
@@ -52,9 +73,10 @@ describe('dashboard navigation and inventory', () => {
 
   it('opens and closes the Add Ingredient modal', async () => {
     const user = userEvent.setup();
+    authenticateCompletedUser();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
     expect(screen.getByRole('dialog', { name: 'Add an ingredient' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Close dialog' }));

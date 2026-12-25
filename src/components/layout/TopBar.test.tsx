@@ -1,12 +1,18 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { AuthProvider } from '@/auth/AuthProvider';
 import { TopBar } from '@/components/layout/TopBar';
+import { authMockState, createMockSession, supabase } from '@/test/mocks/supabase';
+
+function renderTopBar() {
+  return render(<AuthProvider><TopBar onOpenMobileMenu={() => {}} /></AuthProvider>);
+}
 
 describe('top bar dropdowns', () => {
   it('toggles notifications and keeps them open when interacting inside', async () => {
     const user = userEvent.setup();
-    render(<TopBar onOpenMobileMenu={() => {}} />);
+    renderTopBar();
 
     const trigger = screen.getByRole('button', { name: 'Open notifications' });
     await user.click(trigger);
@@ -21,7 +27,7 @@ describe('top bar dropdowns', () => {
 
   it('closes the notification and profile dropdowns when clicking outside', async () => {
     const user = userEvent.setup();
-    render(<TopBar onOpenMobileMenu={() => {}} />);
+    renderTopBar();
 
     const notificationTrigger = screen.getByRole('button', { name: 'Open notifications' });
     await user.click(notificationTrigger);
@@ -36,7 +42,7 @@ describe('top bar dropdowns', () => {
 
   it('opens the profile menu and closes the other dropdown when switching', async () => {
     const user = userEvent.setup();
-    render(<TopBar onOpenMobileMenu={() => {}} />);
+    renderTopBar();
 
     const notificationTrigger = screen.getByRole('button', { name: 'Open notifications' });
     const profileTrigger = screen.getByRole('button', { name: 'Open profile menu' });
@@ -53,7 +59,7 @@ describe('top bar dropdowns', () => {
 
   it('closes the active dropdown when Escape is pressed', async () => {
     const user = userEvent.setup();
-    render(<TopBar onOpenMobileMenu={() => {}} />);
+    renderTopBar();
 
     const notificationTrigger = screen.getByRole('button', { name: 'Open notifications' });
     await user.click(notificationTrigger);
@@ -64,5 +70,18 @@ describe('top bar dropdowns', () => {
     await user.click(profileTrigger);
     await user.keyboard('{Escape}');
     expect(profileTrigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('signs out through Supabase from the profile menu', async () => {
+    const user = userEvent.setup();
+    authMockState.session = createMockSession();
+    renderTopBar();
+
+    expect(await screen.findByText('person@kulfoo.test')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(supabase.auth.signOut).toHaveBeenCalledOnce();
+    expect(await screen.findByText('Account')).toBeInTheDocument();
   });
 });
